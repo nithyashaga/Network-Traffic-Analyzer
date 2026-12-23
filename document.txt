@@ -1,0 +1,638 @@
+NETWORK TRAFFIC ANALYZER
+Project Documentation
+=====================
+
+1. PROJECT OVERVIEW
+-------------------
+The Network Traffic Analyzer is a Python-based cybersecurity application that
+reads PCAP and PCAPNG network captures, extracts IPv4 packet information,
+summarizes traffic behavior, and identifies potentially suspicious activity.
+
+The project provides two ways to use the analyzer:
+
+1. A Streamlit web dashboard for interactive analysis.
+2. Python command-line scripts for report generation and detection.
+
+The application is intended for educational cybersecurity analysis, packet
+inspection, and demonstration of beginner-to-advanced network-monitoring
+features.
+
+
+2. OBJECTIVE
+------------
+The objective of this project is to:
+
+* Analyze network packets from a capture file.
+* Identify source and destination IP addresses.
+* Identify TCP, UDP, and other IPv4 traffic.
+* Analyze destination ports.
+* Detect possible port-scanning behavior.
+* Produce protocol, endpoint, and time-based traffic summaries.
+* Use machine learning to detect unusual source-IP behavior.
+* Export the packet analysis for further review.
+
+
+3. TECHNOLOGIES USED
+--------------------
+
+Python
+  Main implementation language.
+
+Scapy
+  Reads PCAP/PCAPNG files and extracts packet fields.
+
+Pandas
+  Processes packet data, builds reports, and performs grouping operations.
+
+Streamlit
+  Provides the interactive web dashboard.
+
+Scikit-learn
+  Provides the Isolation Forest machine-learning model.
+
+Wireshark
+  Supports capture creation and external packet analysis.
+
+
+4. PROJECT STRUCTURE
+--------------------
+
+app.py
+  Streamlit web application.
+  Handles capture selection, upload, filtering, charts, metrics, detection
+  alerts, and CSV downloads.
+
+main.py
+  Main packet-analysis module.
+  Uses Scapy PcapReader to process IPv4 packets and creates a Pandas
+  DataFrame.
+  Generates reports/network_report.csv when run from the command line.
+
+detection.py
+  Detection and reporting module.
+  Finds port scanners, calculates top communicating IP addresses, and runs
+  Isolation Forest anomaly detection.
+
+requirements.txt
+  Lists the Python dependencies:
+  scapy, pandas, streamlit, and scikit-learn.
+
+README.md
+  Short installation, feature, and usage guide.
+
+document.txt
+  Complete project documentation.
+
+captures/
+  sample.pcapng
+    The built-in sample capture used by the web dashboard.
+  upload.pcapng
+    Example uploaded capture data.
+
+reports/
+  network_report.csv
+    Generated or previously generated packet report.
+
+
+5. DEPENDENCY REQUIREMENTS
+--------------------------
+Install all required packages from the project directory:
+
+    python -m pip install -r requirements.txt
+
+The following dependency versions are required functionally:
+
+* Python 3.x
+* Scapy
+* Pandas
+* Streamlit 1.57 or newer for the current dashboard patterns
+* Scikit-learn
+
+
+6. HOW TO RUN THE WEB APPLICATION
+---------------------------------
+Run this command from C:\Network-Traffic-Analyzer:
+
+    python -m streamlit run app.py
+
+Streamlit will provide a local URL, normally:
+
+    http://localhost:8501
+
+
+7. HOW TO RUN THE COMMAND-LINE WORKFLOW
+---------------------------------------
+Generate the CSV report from the sample capture:
+
+    python main.py
+
+Read the generated report and run detection:
+
+    python detection.py
+
+
+8. CAPTURE FILE SUPPORT
+-----------------------
+The web interface accepts:
+
+* .pcap
+* .pcapng
+* .cap
+
+The built-in Sample capture option reads:
+
+    captures/sample.pcapng
+
+Users can also upload a capture through the Streamlit file uploader. Uploaded
+captures are processed through an in-memory byte stream and are not required
+to remain on disk.
+
+
+9. PACKET ANALYSIS PROCESS
+--------------------------
+The analyze_capture() function in main.py processes packets using
+Scapy PcapReader.
+
+For each IPv4 packet, the application extracts:
+
+* Timestamp
+* Source IP
+* Destination IP
+* Protocol
+* Source Port
+* Destination Port
+* Packet Length
+
+The extracted values are stored in a Pandas DataFrame. Non-IPv4 packets are
+ignored. TCP and UDP port fields are not available for "OTHER" protocol
+packets.
+
+The DataFrame has these columns:
+
+* Timestamp
+* Source IP
+* Destination IP
+* Protocol
+* Source Port
+* Destination Port
+* Packet Length
+
+
+10. PROTOCOL CLASSIFICATION
+---------------------------
+The analyzer uses the following classification logic:
+
+* TCP: Packet contains a TCP layer.
+* UDP: Packet contains a UDP layer.
+* OTHER: Packet is IPv4 but does not contain a TCP or UDP layer.
+
+TCP and UDP source/destination ports are read directly from Scapy packet
+fields. The destination port is used for port-scanning and destination-port
+analysis.
+
+
+11. STREAMLIT DASHBOARD
+-----------------------
+The dashboard is implemented in app.py with a wide layout.
+
+Capture selection
+  The sidebar allows the user to choose the included sample capture or upload
+  a PCAP, PCAPNG, or CAP file.
+
+Analyze capture button
+  Starts packet processing. If no upload is selected in upload mode, the app
+  displays a warning.
+
+Caching
+  The analyze_capture_bytes() function uses Streamlit data caching to avoid
+  repeat analysis of the same capture bytes. A maximum of three cached entries
+  is retained.
+
+Session state
+  The analyzed DataFrame and capture name are stored in Streamlit session
+  state so the dashboard remains available across reruns.
+
+Error handling
+  File errors, EOF errors, invalid values, Scapy exceptions, and OS errors
+  display a readable Streamlit error message.
+
+
+12. DASHBOARD METRICS
+---------------------
+After analysis, the dashboard displays:
+
+* IPv4 packet count
+* Unique endpoint count
+* Number of protocols
+* Number of potential scanner sources
+
+The endpoint count combines source and destination IP addresses and removes
+duplicates.
+
+
+13. TRAFFIC OVERVIEW
+--------------------
+Protocol distribution
+  Counts packets by TCP, UDP, and OTHER protocol.
+
+Top destination ports
+  Counts destination-port values and displays the ten most frequent ports.
+
+Top communicating IP addresses
+  Combines source and destination IP occurrences and displays the ten most
+  frequently seen addresses.
+
+Time-based traffic analysis
+  Uses packet timestamps and resamples packet counts into:
+
+  * 1-second intervals
+  * 1-minute intervals
+  * 5-minute intervals
+
+
+14. BEGINNER-LEVEL FEATURES
+---------------------------
+The beginner-level functions include:
+
+* PCAP/PCAPNG capture analysis
+* IPv4 packet filtering
+* Source-IP extraction
+* Destination-IP extraction
+* Protocol identification
+* Source-port extraction
+* Destination-port extraction
+* Packet-length extraction
+* Protocol summary
+* CSV report export
+* Basic protocol charts
+* Basic packet filtering
+
+
+15. INTERMEDIATE-LEVEL FEATURES
+-------------------------------
+The intermediate-level features include:
+
+* Top 10 destination-port analysis
+* Top 10 communicating IP addresses
+* Time-based packet analysis
+* Configurable port-scanning threshold
+* Configurable time interval
+* Packet protocol filtering
+* Source or destination IP search
+* Filtered packet display
+* Filtered CSV download
+* Session-state result persistence
+* Upload and sample-capture selection
+
+
+16. ADVANCED-LEVEL FEATURES
+----------------------------
+The advanced features include:
+
+* Isolation Forest machine-learning anomaly detection
+* Configurable ML contamination/sensitivity
+* Source-IP behavioral aggregation
+* Packet-volume analysis
+* Destination-IP diversity analysis
+* Destination-port diversity analysis
+* Protocol-diversity analysis
+* Anomaly scores
+* Normal versus anomalous source-IP classification
+* Standardized ML features using StandardScaler
+* Source-IP, destination-IP, and time-window port-scan grouping
+* Capture upload-size and packet-processing limits
+
+
+17. PORT-SCANNING DETECTION
+---------------------------
+The find_port_scanners() function in detection.py groups packets by source IP
+and counts the unique destination ports contacted by each source for backward
+compatibility.
+
+The improved find_port_scanning_events() function provides meaningful
+source/destination correlation. It groups traffic by:
+
+* Source IP
+* Destination IP
+* Configurable time window
+
+Unique destination ports are counted within every resulting group. This
+distinguishes a source that contacts 25 ports on one server from a source that
+spreads 25 ports across 25 servers.
+
+The default threshold is 20.
+
+Important behavior:
+
+* The source is reported if its unique destination-port count is greater than
+  the threshold.
+* The threshold is strictly greater-than, not greater-than-or-equal-to.
+* A source with exactly 20 unique ports does not trigger the default detector.
+* The Streamlit interface allows a threshold from 1 to 1000.
+The configurable time-window choices are the entire capture, 60 seconds, and
+300 seconds. The CLI demonstration uses a 60-second window.
+
+Example:
+
+    scanners = find_port_scanners(df, threshold=20)
+
+The returned value is a Pandas Series indexed by source IP and containing the
+unique destination-port count.
+find_port_scanning_events() returns Source IP, Destination IP, Time window,
+and Unique destination ports as a DataFrame.
+
+
+18. TOP COMMUNICATING IP DETECTION
+----------------------------------
+The find_top_communicating_ips() function:
+
+1. Combines source-IP and destination-IP columns.
+2. Counts every appearance of an IP address.
+3. Sorts counts in descending order.
+4. Returns the configured number of addresses.
+
+The default limit is 10.
+
+The returned DataFrame has:
+
+* IP Address
+* Packets
+
+
+19. MACHINE-LEARNING ANOMALY DETECTION
+--------------------------------------
+The detect_network_anomalies() function in detection.py aggregates packets
+for every source IP.
+
+The following features are calculated:
+
+Packets
+  Total packets sent by the source IP.
+
+Unique destination IPs
+  Number of unique destination addresses contacted.
+
+Unique destination ports
+  Number of unique destination ports contacted.
+
+Protocol count
+  Number of protocol categories observed for the source.
+
+An Isolation Forest model is trained on these features. The
+contamination/sensitivity value represents the estimated proportion of unusual
+source-IP records.
+
+Before model fitting, the application scales all four features with
+StandardScaler. Scaling prevents large-valued features such as packet count
+from automatically having more numerical influence than features with smaller
+ranges. This is a feature-preprocessing experiment and should be compared
+against unscaled training if the model is extended.
+
+The application:
+
+* Limits contamination to 0.01 through 0.50.
+* Uses a fixed random state for repeatability.
+* Calculates an anomaly score.
+* Labels each source as "Anomalous" or "Normal".
+* Sorts anomalous entries first.
+
+If the capture contains fewer than two source IP addresses, the application
+cannot train a meaningful model and displays the source as normal with an
+anomaly score of zero.
+
+
+20. INTERPRETING MACHINE-LEARNING RESULTS
+------------------------------------------
+Machine-learning anomaly detection is unsupervised. It does not prove that
+traffic is malicious.
+
+The displayed Isolation Forest score is a relative statistical anomaly score,
+not a probability. A larger score indicates greater statistical outlier
+behavior within this capture. It must not be presented as "X percent malicious"
+or "X percent probability of attack".
+
+For a stronger cybersecurity implementation, validate the model with labelled
+test data, calculate precision, recall, false-positive rate, and false-negative
+rate, and compare it against simple rule-based detection. Scoring on the same
+capture used for fitting is suitable for a demonstration, but it is not a
+substitute for holdout or cross-validation testing.
+
+A source may be classified as anomalous because it:
+
+* Sends more packets than normal sources.
+* Contacts many different destination IP addresses.
+* Contacts many destination ports.
+* Uses multiple protocol categories.
+* Differs strongly from the capture's common behavior.
+
+Results should be reviewed together with:
+
+* Destination IP information
+* Destination port information
+* Port-scanning alerts
+* Packet count
+* Protocol distribution
+* Capture time
+* Known network activity
+
+False positives and false negatives are possible.
+
+
+21. TIMESTAMP AND TIME-WINDOW HANDLING
+--------------------------------------
+Packet timestamps are read from Scapy and converted to floating-point Unix
+epoch seconds. Invalid values and negative timestamps are stored as missing
+values. Packet records are sorted by timestamp, with missing timestamps placed
+last, so out-of-order captures do not break resampling.
+
+Time charts convert numeric timestamps to timezone-aware UTC datetimes.
+Missing or invalid timestamps are removed before aggregation. Pandas resample
+operations create interval rows for the selected interval, including
+zero-packet bins where no traffic occurred. This makes the chart show gaps
+rather than silently hiding time periods.
+
+For port scanning, a 60-second or 300-second window is derived from the
+capture's numeric Unix timestamp. Each source/destination/time-window group
+has its own unique-port count.
+
+
+22. LARGE PCAP AND MEMORY HANDLING
+----------------------------------
+The Streamlit dashboard limits uploads to 100 MB by default. Users can choose
+a packet-processing limit of 100,000, 250,000, 500,000, or 1,000,000 packets.
+When the limit is reached, packet processing stops and the dashboard clearly
+shows the analyzed subset rather than silently processing an unbounded file.
+
+Other safeguards include:
+
+* Cached results retain at most three captures.
+* Uploaded capture bytes are cached only as needed.
+* Packet processing avoids storing every Scapy packet after extraction.
+* Session state stores one analyzed DataFrame for the active browser session.
+* ML aggregation occurs on source-IP summary rows, not on every packet row.
+
+Large operational captures should additionally use streamed storage, database
+indexing, worker processes, capture rotation, or a dedicated packet-analysis
+service instead of loading the entire DataFrame into browser-session memory.
+
+
+23. CSV REPORT
+--------------
+Running main.py writes:
+
+    reports/network_report.csv
+
+The report contains packet-level fields extracted from the capture. The
+Streamlit dashboard also allows downloading only the filtered packet rows
+after protocol and IP filtering.
+
+The downloaded file is named:
+
+    network_report.csv
+
+
+24. PACKET TABLE FILTERING
+--------------------------
+The dashboard packet-details section supports:
+
+Protocol filtering
+  Choose one or more protocols using a multiselect control.
+
+IP searching
+  Enter text matched against source or destination IP fields.
+
+The table caption reports:
+
+* Number of packets currently displayed
+* Total packets in the analyzed capture
+
+
+25. EXCEPTION AND EMPTY-DATA HANDLING
+-------------------------------------
+The application handles:
+
+* Missing upload selection
+* Invalid or unreadable capture files
+* No IPv4 packets
+* Captures without TCP or UDP ports
+* Fewer than two source IP addresses
+* Missing timestamps
+* Empty DataFrames
+
+An empty packet DataFrame produces a warning and avoids protocol and
+destination-port chart data.
+
+
+26. SAMPLE WORKFLOW
+-------------------
+For the web dashboard:
+
+1. Install dependencies.
+2. Start Streamlit.
+3. Keep "Sample capture" selected or upload a capture.
+4. Adjust the scanner threshold if needed.
+5. Adjust ML sensitivity if needed.
+6. Select "Analyze capture".
+7. Review summary metrics.
+8. Review protocol, destination-port, IP, and time charts.
+9. Review port-scanning results.
+10. Review machine-learning anomaly results.
+11. Filter packet details.
+12. Download the filtered CSV.
+
+
+27. COMMAND-LINE WORKFLOW
+-------------------------
+The command-line workflow is:
+
+1. Place or preserve the sample capture at captures/sample.pcapng.
+2. Run python main.py.
+3. main.py reads the capture.
+4. A CSV report is written to reports/network_report.csv.
+5. Run python detection.py.
+6. detection.py reads the CSV report.
+7. Detection summaries print in the terminal.
+
+
+28. SECURITY LIMITATIONS
+------------------------
+This project is an offline analysis tool, not a complete intrusion-prevention
+system.
+
+It does not:
+
+* Inspect application payload contents.
+* Perform deep packet content analysis.
+* Decode every protocol.
+* Use a trained, labeled intrusion-detection dataset.
+* Confirm that an anomaly is malicious.
+* Provide real-time network blocking.
+* Replace an IDS/IPS, firewall, or SIEM.
+
+The machine-learning model evaluates data in one capture and can be affected
+by capture size, background traffic, and user-selected contamination.
+
+
+29. POSSIBLE FUTURE ENHANCEMENTS
+--------------------------------
+Recommended future improvements:
+
+* Packet timeline with start and end timestamps
+* Protocol filter in the sidebar
+* IP-address geolocation
+* TCP flag analysis
+* SYN-flood detection
+* DNS query analysis
+* HTTP and TLS metadata extraction
+* Flow grouping
+* Five-tuple or connection tracking
+* Per-source and per-protocol export
+* Automatic labeled-model training
+* Random Forest or XGBoost classification
+* Real-time capture from an interface
+* Database storage
+* Alert history
+* Multi-capture comparison
+* Authentication and role management
+* Docker deployment
+* Unit tests and Streamlit AppTest tests
+
+
+30. TROUBLESHOOTING
+-------------------
+No packets are shown
+  The capture may contain only non-IPv4 traffic or no readable packets.
+
+No protocol chart is shown
+  The DataFrame may be empty or all relevant protocol values may be missing.
+
+No top destination ports are shown
+  The capture may not contain TCP or UDP destination ports.
+
+No anomaly is shown
+  The capture may contain fewer than two source IP addresses or no packet
+  records.
+
+Streamlit does not start
+  Verify Python and package installation:
+
+      python -m pip install -r requirements.txt
+      python -m streamlit run app.py
+
+Scapy cannot read the capture
+  Verify that the file is a valid PCAP, PCAPNG, or CAP capture and that the
+  file is not corrupted.
+
+
+31. MAINTAINER NOTES
+--------------------
+The data extraction logic is centralized in main.py. Detection logic is
+centralized in detection.py. The Streamlit interface should call these
+functions instead of duplicating packet-processing or detection logic.
+
+The command-line workflow writes a report under the reports directory. The
+web workflow uses uploaded or sample capture bytes and keeps processed packet
+data in session state.
+
+
+END OF DOCUMENTATION
