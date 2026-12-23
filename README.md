@@ -1,4 +1,8 @@
 Network Traffic Analyser
+
+Live Streamlit deployment:
+https://network-traffic-analyzer-pr5tkekvdnhvpxixoc8wpc.streamlit.app/
+
 Objective: Develop a beginner-friendly cybersecurity tool that analyses network packets and identifies potentially suspicious traffic patterns.
 Technologies Used:
 •Python

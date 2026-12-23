@@ -4,6 +4,9 @@ Project Documentation
 
 1. PROJECT OVERVIEW
 -------------------
+Live Streamlit deployment:
+https://network-traffic-analyzer-pr5tkekvdnhvpxixoc8wpc.streamlit.app/
+
 The Network Traffic Analyzer is a Python-based cybersecurity application that
 reads PCAP and PCAPNG network captures, extracts IPv4 packet information,
 summarizes traffic behavior, and identifies potentially suspicious activity.
